@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thí Nghiệm Lực Ma Sát Trượt - Vật Lí 10</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #e74c3c;
+            --bg-color: #ecf0f1;
+            --table-header: #3498db;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 { color: var(--primary-color); text-align: center; }
+        
+        /* KHUNG THÍ NGHIỆM */
+        .lab-container {
+            width: 900px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .scene {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            background: linear-gradient(to bottom, #dbe6f6, #fff);
+            border: 2px solid #bdc3c7;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        /* BỀ MẶT SÀN (Dùng màu thay cho ảnh lỗi) */
+        #surface {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 40px;
+            border-top: 3px solid #555;
+            transition: background 0.3s;
+        }
+        
+        /* Màu đại diện các bề mặt */
+        .surf-wood { background-color: #DEB887; } /* Màu gỗ */
+        .surf-glass { background-color: #A8EDEA; } /* Màu kính xanh nhạt */
+        .surf-steel { background-color: #BDC3C7; } /* Màu xám thép */
+        .surf-sandpaper { background-color: #5D4037; } /* Màu nâu nhám */
+
+        /* Hiển thị tên bề mặt trên sàn cho rõ */
+        #surface::after {
+            content: attr(data-name);
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            color: rgba(0,0,0,0.5);
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        /* KHỐI GỖ & QUẢ NẶNG */
+        #block-group {
+            position: absolute;
+            bottom: 43px; /* Cao hơn sàn một chút */
+            left: 50px;
+            display: flex;
+            flex-direction: column-reverse; /* Chồng lên nhau */
+            align-items: center;
+            transition: none; /* Tắt transition vị trí để JS handle mượt hơn */
+        }
+
+        #wooden-block {
+            width: 120px;
+            height: 60px;
+            background-color: #d35400;
+            border: 2px solid #6e2c00;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+            z-index: 2;
+        }
+
+        .weight {
+            width: 40px;
+            height: 20px;
+            background-color: #34495e;
+            border: 1px solid #2c3e50;
+            margin-bottom: 0px;
+            border-radius: 3px;
+            z-index: 3;
+        }
+
+        /* LỰC KẾ */
+        #dynamometer {
+            position: absolute;
+            bottom: 60px;
+            left: 170px; /* block width + left */
+            width: 200px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            z-index: 10;
+        }
+
+        #spring {
+            height: 6px;
+            background: #7f8c8d;
+            width: 50px;
+            margin-right: -2px;
+            border: 1px solid #333;
+        }
+
+        #scale-body {
+            width: 100px;
+            height: 25px;
+            background: #f1c40f;
+            border: 2px solid #f39c12;
+            border-radius: 0 5px 5px 0;
+            display: flex;
+            align-items: center;
+            padding-left: 10px;
+            font-family: monospace;
+            font-weight: bold;
+            color: #d35400;
+        }
+
+        /* BẢNG ĐIỀU KHIỂN */
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .control-row { grid-column: span 2; display: flex; gap: 20px; align-items: center; }
+
+        button {
+            padding: 8px 15px;
+            background-color: var(--table-header);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover { opacity: 0.9; }
+        
+        input[type=range] { width: 300px; }
+
+        /* BẢNG KẾT QUẢ */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background-color: var(--table-header); color: white; }
+
+        .info-panel {
+            display: flex;
+            gap: 20px;
+            background: #fff3cd;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Phòng Thí Nghiệm: Lực Ma Sát Trượt</h1>
+
+    <div class="lab-container">
+        <div class="scene">
+            <div id="block-group">
+                <div id="wooden-block">M = 200g</div>
+            </div>
+
+            <div id="dynamometer">
+                <div id="spring"></div>
+                <div id="scale-body">0.00 N</div>
+            </div>
+
+            <div id="surface" class="surf-wood" data-name="Gỗ"></div>
+        </div>
+
+        <div class="info-panel">
+            <span>Tổng khối lượng: <span id="txt-mass">0.2</span> kg</span>
+            <span>Áp lực (N): <span id="txt-normal">1.96</span> N</span>
+            <span>Trạng thái: <span id="txt-status" style="color:red">Đứng yên</span></span>
+        </div>
+
+        <div class="controls">
+            <div>
+                <label>1. Chọn bề mặt:</label>
+                <select id="sel-surface" onchange="updateSystem()">
+                    <option value="wood">Gỗ (μ=0.3)</option>
+                    <option value="glass">Kính (μ=0.1)</option>
+                    <option value="steel">Thép (μ=0.2)</option>
+                    <option value="sandpaper">Giấy nhám (μ=0.6)</option>
+                </select>
+            </div>
+            
+            <div>
+                <label>2. Thêm quả nặng (50g):</label>
+                <button onclick="addWeight(1)">Thêm (+)</button>
+                <button onclick="addWeight(-1)">Bớt (-)</button>
+                <span id="txt-weights">0 quả</span>
+            </div>
+
+            <div>
+                <label>3. Diện tích:</label>
+                <button onclick="toggleArea()" id="btn-area">Nằm ngang (S lớn)</button>
+            </div>
+
+            <div>
+                <button onclick="recordData()" style="background: #e74c3c;">Ghi số liệu</button>
+                <button onclick="resetLab()" style="background: #95a5a6;">Làm lại</button>
+            </div>
+
+            <div class="control-row" style="background: #e8f6f3; padding: 10px; border-radius: 5px;">
+                <label style="font-weight:bold; color: #16a085;">KÉO LỰC KẾ (F):</label>
+                <input type="range" id="slider-force" min="0" max="200" value="0" oninput="updateForce()">
+                <span id="txt-force" style="font-weight:bold; font-size: 1.2em;">0.00 N</span>
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Lần</th>
+                    <th>Bề mặt</th>
+                    <th>Diện tích</th>
+                    <th>Áp lực (N)</th>
+                    <th>Lực ma sát (N)</th>
+                    <th>Tỉ số F/N</th>
+                </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+        </table>
+    </div>
+
+    <script>
+        // Cấu hình
+        const g = 9.8;
+        const blockMass = 0.2; // 200g
+        const weightMass = 0.05; // 50g
+        const muDict = { wood: 0.3, glass: 0.1, steel: 0.2, sandpaper: 0.6 };
+        const nameDict = { wood: "Gỗ", glass: "Kính", steel: "Thép", sandpaper: "Giấy nhám" };
+
+        // Biến trạng thái
+        let state = {
+            surface: 'wood',
+            weights: 0,
+            isFlat: true, // true=ngang, false=đứng
+            force: 0,
+            pos: 50,
+            moving: false
+        };
+
+        let count = 0;
+        let animationId;
+
+        // DOM
+        const elBlock = document.getElementById('wooden-block');
+        const elGroup = document.getElementById('block-group');
+        const elSurface = document.getElementById('surface');
+        const elSpring = document.getElementById('spring');
+        const elDyna = document.getElementById('dynamometer');
+        const elScale = document.getElementById('scale-body');
+        
+        // Cập nhật hệ thống (khi thay đổi tham số tĩnh)
+        function updateSystem() {
+            // Lấy thông tin từ controls
+            state.surface = document.getElementById('sel-surface').value;
+            
+            // Cập nhật giao diện bề mặt
+            elSurface.className = `surf-${state.surface}`;
+            elSurface.setAttribute('data-name', nameDict[state.surface]);
+
+            // Cập nhật khối lượng hiển thị
+            const totalMass = blockMass + (state.weights * weightMass);
+            const normalForce = totalMass * g;
+            
+            document.getElementById('txt-mass').innerText = totalMass.toFixed(2);
+            document.getElementById('txt-normal').innerText = normalForce.toFixed(2);
+            document.getElementById('txt-weights').innerText = state.weights + " quả";
+
+            // Vẽ quả nặng
+            // Xoá quả cũ
+            const oldWeights = document.querySelectorAll('.weight');
+            oldWeights.forEach(e => e.remove());
+            // Thêm quả mới
+            for(let i=0; i<state.weights; i++){
+                let w = document.createElement('div');
+                w.className = 'weight';
+                elGroup.appendChild(w);
+            }
+
+            // Hình dáng khối gỗ
+            if(state.isFlat) {
+                elBlock.style.width = '120px';
+                elBlock.style.height = '60px';
+                document.getElementById('btn-area').innerText = "Nằm ngang (S lớn)";
+                // Căn chỉnh lực kế
+                elDyna.style.bottom = '60px';
+            } else {
+                elBlock.style.width = '60px';
+                elBlock.style.height = '120px';
+                document.getElementById('btn-area').innerText = "Dựng đứng (S nhỏ)";
+                elDyna.style.bottom = '90px';
+            }
+
+            // Reset lực kéo về 0 để tránh lỗi logic khi đang đổi tham số
+            if(state.force > 0) resetPull();
+        }
+
+        // Xử lý kéo lực
+        function updateForce() {
+            const val = document.getElementById('slider-force').value;
+            // Map 0-200 slider sang 0-5 Newton
+            state.force = val / 40; 
+            
+            document.getElementById('txt-force').innerText = state.force.toFixed(2) + " N";
+
+            // Tính toán vật lý
+            const totalMass = blockMass + (state.weights * weightMass);
+            const normalForce = totalMass * g;
+            const mu = muDict[state.surface];
+            const f_friction = mu * normalForce; // Lực ma sát trượt lý thuyết
+
+            // Hiệu ứng lò xo giãn
+            elSpring.style.width = (50 + state.force * 20) + 'px';
+
+            // Kiểm tra trượt
+            // Logic: Nếu F_kéo > F_ms_trượt => Bắt đầu trượt
+            if (state.force >= f_friction) {
+                state.moving = true;
+                document.getElementById('txt-status').innerText = "Đang trượt";
+                document.getElementById('txt-status').style.color = "green";
+                // Khi trượt, lực kế chỉ đúng giá trị ma sát trượt (lý tưởng hoá)
+                elScale.innerText = f_friction.toFixed(2) + " N";
+            } else {
+                state.moving = false;
+                document.getElementById('txt-status').innerText = "Đứng yên";
+                document.getElementById('txt-status').style.color = "red";
+                // Khi đứng yên, lực kế chỉ bằng lực kéo
+                elScale.innerText = state.force.toFixed(2) + " N";
+            }
+        }
+
+        // Vòng lặp Animation
+        function loop() {
+            if(state.moving) {
+                state.pos += 2;
+                if(state.pos > 700) state.pos = 50; // Loop lại
+                
+                elGroup.style.left = state.pos + 'px';
+                
+                // Lực kế đi theo
+                const offset = state.isFlat ? 120 : 60;
+                elDyna.style.left = (state.pos + offset + state.force*3) + 'px'; // + giãn lò xo ảo
+            } else {
+                // Nếu không trượt, vị trí đứng yên, nhưng lò xo vẫn giãn
+                elGroup.style.left = '50px';
+                const offset = state.isFlat ? 120 : 60;
+                // Lò xo giãn nhưng vật không đi
+                elDyna.style.left = (50 + offset) + 'px';
+            }
+            requestAnimationFrame(loop);
+        }
+        
+        // Các hàm tiện ích
+        function addWeight(n) {
+            let newW = state.weights + n;
+            if(newW >= 0 && newW <= 5) {
+                state.weights = newW;
+                updateSystem();
+            }
+        }
+
+        function toggleArea() {
+            state.isFlat = !state.isFlat;
+            updateSystem();
+        }
+
+        function resetPull() {
+            document.getElementById('slider-force').value = 0;
+            state.force = 0;
+            state.moving = false;
+            state.pos = 50;
+            elGroup.style.left = '50px';
+            updateForce();
+        }
+
+        function resetLab() {
+            resetPull();
+            state.weights = 0;
+            state.isFlat = true;
+            state.surface = 'wood';
+            document.getElementById('sel-surface').value = 'wood';
+            document.getElementById('table-body').innerHTML = '';
+            count = 0;
+            updateSystem();
+        }
+
+        function recordData() {
+            if(!state.moving) {
+                alert("Vật chưa trượt! Hãy tăng lực kéo.");
+                return;
+            }
+            count++;
+            const totalMass = blockMass + (state.weights * weightMass);
+            const N = totalMass * g;
+            const mu = muDict[state.surface];
+            const F_ms = mu * N;
+            
+            const row = `
+                <tr>
+                    <td>${count}</td>
+                    <td>${nameDict[state.surface]}</td>
+                    <td>${state.isFlat ? "Lớn" : "Nhỏ"}</td>
+                    <td>${N.toFixed(2)}</td>
+                    <td><b>${F_ms.toFixed(2)}</b></td>
+                    <td>${(F_ms/N).toFixed(2)}</td>
+                </tr>
+            `;
+            document.getElementById('table-body').innerHTML += row;
+        }
+
+        // Khởi chạy
+        updateSystem();
+        loop();
+
+    </script>
+</body>
+</html>
